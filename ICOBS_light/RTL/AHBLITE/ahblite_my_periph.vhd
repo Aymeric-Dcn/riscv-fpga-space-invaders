@@ -18,10 +18,10 @@ port (
 
 	HSEL        : in  std_logic;
 	HREADY      : in  std_logic;
-	
-	seg : out std_logic_vector (0 to 6);
-	an :  out std_logic_vector (3 downto 0);
-	dp : out std_logic;
+
+	seg			: out std_logic_vector(0 to 6);
+	an			: out std_logic_vector(3 downto 0);
+	dp			: out std_logic;
 
 	-- AHB-Lite interface
 	AHBLITE_IN  : in  AHBLite_master_vector;
@@ -44,30 +44,34 @@ architecture arch of ahblite_my_periph is
 	-- +--------+--------+---------------------------+
 	-- | OFFSET | NAME   | DESCRIPTION               |
 	-- +--------+--------+---------------------------+
-	-- |  x000  | REG1   | First Register       	 |
-	-- |  x004  | REG2   | Second Register      	 |
+	-- |  x000  | REG1   | Basic Register       	 |
+	-- |  x004  | REG2   | Basic Register       	 |
+	-- |  x008  | REG3   | Basic Register        	 |
+	-- |  x00C  | REG4   | Basic Register       	 |
 	-- +--------+--------+---------------------------+
 
 	signal Reg1    : std_logic_vector(31 downto 0);
 	signal Reg2    : std_logic_vector(31 downto 0);
 	signal Reg3    : std_logic_vector(31 downto 0);
 	signal Reg4    : std_logic_vector(31 downto 0);
-	
-    component seg_top is      
-        port ( mclk : in std_logic;
-               rst : in std_logic;
-               E1 : in std_logic_vector (3 downto 0);
-               E2 : in std_logic_vector (3 downto 0);
-               E3 : in std_logic_vector (3 downto 0);
-               E4 : in std_logic_vector (3 downto 0);
-               seg : out std_logic_vector (0 to 6);
-               an : out std_logic_vector (3 downto 0);
-               dp : out std_logic);
-    end component;
-    signal RST : std_logic;
-    
-    
 ----------------------------------------------------------------
+
+	component seg_top is
+		Port(
+			mclk	: in std_logic;
+			rst		: in std_logic;
+			E1		: in std_logic_vector(3 downto 0);
+			E2		: in std_logic_vector(3 downto 0);
+			E3		: in std_logic_vector(3 downto 0);
+			E4		: in std_logic_vector(3 downto 0);
+			seg		: out std_logic_vector(0 to 6);
+			an		: out std_logic_vector(3 downto 0);
+			dp		: out std_logic
+		);
+	end component;
+
+	signal RST		: std_logic;
+
 begin
 
 	AHBLITE_OUT <= to_vector(SlaveOut);
@@ -78,18 +82,21 @@ begin
 	invalid  <= transfer and (SlaveIn.HSIZE(2) or (not SlaveIn.HSIZE(1)) or SlaveIn.HSIZE(0) or SlaveIn.HADDR(1) or SlaveIn.HADDR(0));
 
 	address <= SlaveIn.HADDR(address'range);
+
 	U_SEG_CTRL: seg_top
-	   port map(
-	           mclk => HCLK,
-	           rst => RST,
-	           E1 => Reg1(3 downto 0),
-	           E2 => Reg1(3 downto 0),
-	           E3 => Reg1(3 downto 0),
-	           E4 => Reg1(3 downto 0),
-	           seg => seg,
-	           an => an,
-	           dp => dp);
-	   RST <= not HRESETn;
+		Port map (
+			mclk	=> HCLK,
+			rst		=> RST,
+			E1		=> Reg1(3 downto 0),
+			E2		=> Reg2(3 downto 0),
+			E3		=> Reg3(3 downto 0),
+			E4		=> Reg4(3 downto 0),
+			seg		=> seg,
+			an		=> an,
+			dp		=> dp
+		);
+	
+	RST <= not HRESETn;
 
 	----------------------------------------------------------------
 	process (HCLK, HRESETn) begin
@@ -119,8 +126,8 @@ begin
 				case lastaddr is
 					when x"00" => Reg1    <= SlaveIn.HWDATA;
 					when x"01" => Reg2    <= SlaveIn.HWDATA;
-					when x"02" => Reg2    <= SlaveIn.HWDATA;
-					when x"03" => Reg2    <= SlaveIn.HWDATA;
+					when x"02" => Reg3    <= SlaveIn.HWDATA;
+					when x"03" => Reg4    <= SlaveIn.HWDATA;
 					when others =>
 				end case;
 			end if;

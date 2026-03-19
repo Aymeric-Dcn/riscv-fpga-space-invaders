@@ -54,6 +54,8 @@ begin
 							
 							when x"22" & "00" => sel <= CID_MY_PERIPH;
 
+							when x"24" & "00" => sel <= CID_VGA;
+
 							when others => sel <= CID_DEFAULT;
 						end case;
 					when others => sel <= CID_DEFAULT;

@@ -42,11 +42,7 @@ entity mcu_peripherals is port (
 	-- Slave interface to connect PERIPH master
 	periph_slvi_vec   		: in  MTS_vector;
 	periph_slvo_vec   		: out STM_vector;
-    
-    -- trucs a mettre partout
-    seg             : out std_logic_vector (0 to 6);
-    an              : out std_logic_vector (3 downto 0);
-    dp              : out std_logic;    
+
 	-- GPIO
 	IOPA_READ 				: in  std_logic_vector(IOPA_LEN-1 downto 0);
 	IOPA_DOUT 				: out std_logic_vector(IOPA_LEN-1 downto 0);
@@ -55,6 +51,17 @@ entity mcu_peripherals is port (
 	IOPB_READ 				: in  std_logic_vector(IOPB_LEN-1 downto 0);
 	IOPB_DOUT 				: out std_logic_vector(IOPB_LEN-1 downto 0);
 	IOPB_TRIS 				: out std_logic_vector(IOPB_LEN-1 downto 0);
+
+	seg						: out std_logic_vector(0 to 6);
+	an						: out std_logic_vector(3 downto 0);
+	dp						: out std_logic;
+
+	VGA_R	    			: out std_logic_vector(3 downto 0);
+	VGA_G	    			: out std_logic_vector(3 downto 0);
+	VGA_B	    			: out std_logic_vector(3 downto 0);
+
+	HS						: out std_logic;
+	VS						: out std_logic;
 
 	IOPC_READ 				: in  std_logic_vector(IOPC_LEN-1 downto 0);
 	IOPC_DOUT 				: out std_logic_vector(IOPC_LEN-1 downto 0);
@@ -102,6 +109,24 @@ architecture arch of mcu_peripherals is
 		LASTSEL : out integer range 0 to CID_MAX);
 	end component;
 
+	component ahblite_my_periph
+		port(
+			HRESETn		: in std_logic;
+			HCLK		: in std_logic;
+
+			HSEL		: in std_logic;
+			HREADY		: in std_logic;
+
+			seg			: out std_logic_vector(0 to 6);
+			an			: out std_logic_vector(3 downto 0);
+			dp			: out std_logic;
+
+			-- AHB-Lite interface
+			AHBLITE_IN	: in AHBLite_master_vector;
+			AHBLITE_OUT : out AHBLite_slave_vector 
+		);
+	end component;
+
 	component ahblite_defaultslave
 	port (
 		HRESETn     : in  std_logic;
@@ -135,26 +160,6 @@ architecture arch of mcu_peripherals is
 		-- Boot memory selection
 		BOOT_ADR 	: out std_logic_vector(31 downto 0));
 	end component;
-	
-	component ahblite_my_periph
-	   port (
-	       HRESETn : in std_logic;
-	       HCLK    : in std_logic;
-	       
-	       HSEL    : in std_logic;
-	       HREADY  : in std_logic;
-	       
-           seg : out std_logic_vector (0 to 6);
-           an : out std_logic_vector (3 downto 0);
-           dp : out std_logic;
-	       
-	       -- Ahb-lite interface
-	       AHBLITE_IN  : in AHBLite_master_vector;
-	       AHBLITE_OUT  : out AHBLite_slave_vector);
-	end component;
-	       	       
-
-	       
 
 	component ahblite_gpio
 	generic (N : positive range 1 to 16);
@@ -209,6 +214,26 @@ architecture arch of mcu_peripherals is
 		RXD_READ    : in  std_logic;
 		TXD_DOUT    : out std_logic;
 		TXD_TRIS    : out std_logic);
+	end component;
+
+	component ahblite_vga is
+		port (
+			HRESETn     : in  std_logic;
+			HCLK        : in  std_logic;
+		
+			HSEL        : in  std_logic;
+			HREADY      : in  std_logic;
+		
+			VGA_R	    : out std_logic_vector(3 downto 0);
+			VGA_G	    : out std_logic_vector(3 downto 0);
+			VGA_B	    : out std_logic_vector(3 downto 0);
+		
+			HS			: out std_logic;
+			VS			: out std_logic;
+		
+			-- AHB-Lite interface
+			AHBLITE_IN  : in  AHBLite_master_vector;
+			AHBLITE_OUT : out AHBLite_slave_vector);
 	end component;
 
 	-- Reset
@@ -354,18 +379,6 @@ begin
 		IOP_DOUT    => IOPC_DOUT,
 		IOP_TRIS    => IOPC_TRIS);
 
-	U_MY_PERIPH: ahblite_my_periph
-	port map (
-	         HRESETn   => HRESETn,
-	         HCLK      => HCLK,
-	         HSEL      => HSEL(CID_ENUM'pos(CID_MY_PERIPH)),
-	         HREADY    => MasterIn.HREADYOUT,
-	         AHBLITE_IN    => BusMasterOut,
-	         AHBLITE_OUT   => BusSlaveArray(CID_ENUM'pos(CID_MY_PERIPH)),
-	         seg => seg,
-	         an => an,
-	         dp => dp);
-	              
 	U_TIMER1: ahblite_timer
 	port map (
 		HRESETn     => HRESETn,
@@ -389,6 +402,34 @@ begin
 		IRQ         => IRQ_FAST(4),
 		RXD_READ    => UART_RX,
 		TXD_DOUT    => UART_TX);
+
+	U_MY_PERIPH: ahblite_my_periph
+	port map (
+		HRESETn		=> HRESETn,
+		HCLK		=> HCLK,
+		HSEL		=> HSEL(CID_ENUM'pos(CID_MY_PERIPH)),
+		HREADY		=> MasterIn.HREADYOUT,
+		seg			=> seg,
+		an			=> an,
+		dp			=> dp,
+		AHBLITE_IN  => BusMasterOut,
+		AHBLITE_OUT => BusSlaveArray(CID_ENUM'pos(CID_MY_PERIPH))
+	);
+
+	U_VGA: ahblite_vga
+	port map(
+		HRESETn     => HRESETn,
+		HCLK        => HCLK,
+		HSEL        => HSEL(CID_ENUM'pos(CID_VGA)),
+		HREADY      => MasterIn.HREADYOUT,
+		VGA_R	    => VGA_R,
+		VGA_G	    => VGA_G,
+		VGA_B	    => VGA_B,
+		HS			=> HS,
+		VS			=> VS,
+		AHBLITE_IN  => BusMasterOut,
+		AHBLITE_OUT => BusSlaveArray(CID_ENUM'pos(CID_VGA))
+	);
 
 	AHBLite_out.HADDR 		<=	M_AHB_0_haddr;
 	AHBLite_out.HBURST 		<=	M_AHB_0_hburst;

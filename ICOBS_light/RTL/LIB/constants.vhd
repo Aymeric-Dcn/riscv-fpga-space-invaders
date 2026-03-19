@@ -25,7 +25,8 @@ package constants is
 
 		GCLK_TIMER1,
 
-		GCLK_UART1);
+		GCLK_UART1
+		);
 
 	constant GCLK_MAX : integer := GCLK_ENUM'pos(GCLK_ENUM'right);
 
@@ -43,9 +44,11 @@ package constants is
 		CID_TIMER1,
 
 		CID_UART1,
-		          
-		CID_MY_PERIPH          
-		          );
+		
+		CID_MY_PERIPH,
+
+		CID_VGA
+		);
 
 	constant CID_MAX : integer := CID_ENUM'pos(CID_ENUM'right);
 

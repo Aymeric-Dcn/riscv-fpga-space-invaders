@@ -32,15 +32,21 @@ entity ICOBS_light_TOP is
         EXTCLK       	: in  std_logic;
 
         HARDRESET    	: in  std_logic;
-        
-        seg             : out std_logic_vector (0 to 6);
-        an              : out std_logic_vector (3 downto 0);
-        dp              : out std_logic;    
-        
-       
+
 		IOPA            : inout std_logic_vector(IOPA_LEN-1 downto 0);
 		IOPB            : inout std_logic_vector(IOPB_LEN-1 downto 0);
 		IOPC            : inout std_logic_vector(IOPC_LEN-1 downto 0);
+
+		seg						: out std_logic_vector(0 to 6);
+		an						: out std_logic_vector(3 downto 0);
+		dp						: out std_logic;
+		
+		VGA_R	    			: out std_logic_vector(3 downto 0);
+		VGA_G	    			: out std_logic_vector(3 downto 0);
+		VGA_B	    			: out std_logic_vector(3 downto 0);
+	
+		VGA_HS						: out std_logic;
+		VGA_VS						: out std_logic;
 
 		UART_RX			: in  std_logic;
 		UART_TX			: out std_logic);
@@ -71,16 +77,23 @@ architecture arch of ICOBS_light_TOP is
         IOPB_DOUT 		: out std_logic_vector(IOPB_LEN-1 downto 0);
 		IOPB_TRIS 		: out std_logic_vector(IOPB_LEN-1 downto 0);
 
+		seg						: out std_logic_vector(0 to 6);
+		an						: out std_logic_vector(3 downto 0);
+		dp						: out std_logic;
+
+		VGA_R	    			: out std_logic_vector(3 downto 0);
+		VGA_G	    			: out std_logic_vector(3 downto 0);
+		VGA_B	    			: out std_logic_vector(3 downto 0);
+	
+		HS						: out std_logic;
+		VS						: out std_logic;
+
 		IOPC_READ 		: in  std_logic_vector(IOPC_LEN-1 downto 0);
         IOPC_DOUT 		: out std_logic_vector(IOPC_LEN-1 downto 0);
 		IOPC_TRIS 		: out std_logic_vector(IOPC_LEN-1 downto 0);
 
 		UART_RX			: in  std_logic;
-		UART_TX			: out std_logic;
-		
-		seg : out std_logic_vector (0 to 6);
-        an : out std_logic_vector (3 downto 0);
-        dp : out std_logic);
+		UART_TX			: out std_logic);
     end component;
 
     component io_driver
@@ -120,7 +133,6 @@ architecture arch of ICOBS_light_TOP is
 
 ----------------------------------------------------------------
 begin
-
     POR: poweron_reset
 	port map (
 		CLK 			=> SYSCLK,
@@ -145,16 +157,22 @@ begin
         IOPB_DOUT 		=> IOPB_DOUT,
 		IOPB_TRIS 		=> IOPB_TRIS,
 
+		seg			=> seg,
+		an			=> an,
+		dp			=> dp,
+
+		VGA_R	    => VGA_R,
+		VGA_G	    => VGA_G,
+		VGA_B	    => VGA_B,
+		HS			=> VGA_HS,
+		VS			=> VGA_VS,
+
 		IOPC_READ 		=> IOPC_READ,
         IOPC_DOUT 		=> IOPC_DOUT,
 		IOPC_TRIS 		=> IOPC_TRIS,
 
 		UART_RX			=> UART_RX,
-		UART_TX			=> UART_TX,
-		
-       seg => seg,
-       an => an,
-       dp => dp);
+		UART_TX			=> UART_TX);
 
     GPIOA: io_driver
 	generic map (IOPA_LEN)

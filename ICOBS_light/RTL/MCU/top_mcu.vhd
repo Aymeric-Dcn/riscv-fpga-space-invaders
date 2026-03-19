@@ -46,14 +46,20 @@ entity top_mcu is
         IOPB_DOUT 				: out std_logic_vector(IOPB_LEN-1 downto 0);
 		IOPB_TRIS 				: out std_logic_vector(IOPB_LEN-1 downto 0);
 
+		seg						: out std_logic_vector(0 to 6);
+		an						: out std_logic_vector(3 downto 0);
+		dp						: out std_logic;
+
+		VGA_R	    			: out std_logic_vector(3 downto 0);
+		VGA_G	    			: out std_logic_vector(3 downto 0);
+		VGA_B	    			: out std_logic_vector(3 downto 0);
+	
+		HS						: out std_logic;
+		VS						: out std_logic;
+
 		IOPC_READ 				: in  std_logic_vector(IOPC_LEN-1 downto 0);
         IOPC_DOUT 				: out std_logic_vector(IOPC_LEN-1 downto 0);
 		IOPC_TRIS 				: out std_logic_vector(IOPC_LEN-1 downto 0);
-		
-		-- trucs a mettre partout
-		seg             : out std_logic_vector (0 to 6);
-        an              : out std_logic_vector (3 downto 0);
-        dp              : out std_logic;    
 
 		UART_RX			: in  std_logic;
 		UART_TX			: out std_logic);
@@ -185,37 +191,44 @@ architecture arch of top_mcu is
 
 	component mcu_peripherals
 		port (
-		PWRRESET  				: in  std_logic;
-	    HARDRESET 				: in  std_logic;
-	    SYSCLK    				: in  std_logic;
-	    RSTn 					: out std_logic;
-
-	    IRQ_FAST  				: out std_logic_vector(14 downto 0);
-	    BOOT_ADR				: out std_logic_vector(31 downto 0);
-
-	    -- Slave interface to connect PERIPH master
-	    periph_slvi_vec   		: in  MTS_vector;
-	    periph_slvo_vec   		: out STM_vector;
-	    
-        seg : out std_logic_vector (0 to 6);
-        an : out std_logic_vector (3 downto 0);
-        dp : out std_logic;
-
-	    -- GPIO
-	    IOPA_READ 				: in  std_logic_vector(IOPA_LEN-1 downto 0);
-	    IOPA_DOUT 				: out std_logic_vector(IOPA_LEN-1 downto 0);
-	    IOPA_TRIS 				: out std_logic_vector(IOPA_LEN-1 downto 0);
-
-	    IOPB_READ 				: in  std_logic_vector(IOPB_LEN-1 downto 0);
-	    IOPB_DOUT 				: out std_logic_vector(IOPB_LEN-1 downto 0);
-	    IOPB_TRIS 				: out std_logic_vector(IOPB_LEN-1 downto 0);
-
-	    IOPC_READ 				: in  std_logic_vector(IOPC_LEN-1 downto 0);
-	    IOPC_DOUT 				: out std_logic_vector(IOPC_LEN-1 downto 0);
-	    IOPC_TRIS 				: out std_logic_vector(IOPC_LEN-1 downto 0);
-
-		UART_RX					: in  std_logic;
-		UART_TX					: out std_logic);
+			PWRRESET  				: in  std_logic;
+			HARDRESET 				: in  std_logic;
+			SYSCLK    				: in  std_logic;
+			RSTn 					: out std_logic;
+		
+			IRQ_FAST  				: out std_logic_vector(14 downto 0);
+			BOOT_ADR				: out std_logic_vector(31 downto 0);
+		
+			-- Slave interface to connect PERIPH master
+			periph_slvi_vec   		: in  MTS_vector;
+			periph_slvo_vec   		: out STM_vector;
+		
+			-- GPIO
+			IOPA_READ 				: in  std_logic_vector(IOPA_LEN-1 downto 0);
+			IOPA_DOUT 				: out std_logic_vector(IOPA_LEN-1 downto 0);
+			IOPA_TRIS 				: out std_logic_vector(IOPA_LEN-1 downto 0);
+		
+			IOPB_READ 				: in  std_logic_vector(IOPB_LEN-1 downto 0);
+			IOPB_DOUT 				: out std_logic_vector(IOPB_LEN-1 downto 0);
+			IOPB_TRIS 				: out std_logic_vector(IOPB_LEN-1 downto 0);
+		
+			seg						: out std_logic_vector(0 to 6);
+			an						: out std_logic_vector(3 downto 0);
+			dp						: out std_logic;
+		
+			VGA_R	    			: out std_logic_vector(3 downto 0);
+			VGA_G	    			: out std_logic_vector(3 downto 0);
+			VGA_B	    			: out std_logic_vector(3 downto 0);
+		
+			HS						: out std_logic;
+			VS						: out std_logic;
+		
+			IOPC_READ 				: in  std_logic_vector(IOPC_LEN-1 downto 0);
+			IOPC_DOUT 				: out std_logic_vector(IOPC_LEN-1 downto 0);
+			IOPC_TRIS 				: out std_logic_vector(IOPC_LEN-1 downto 0);
+		
+			UART_RX					: in  std_logic;
+			UART_TX					: out std_logic);
 	end component;
 
 	-- Reset
@@ -340,6 +353,16 @@ begin
 			IOPA_DOUT 			=> IOPA_DOUT,
 			IOPA_TRIS 			=> IOPA_TRIS,
 
+			seg			=> seg,
+			an			=> an,
+			dp			=> dp,
+
+			VGA_R	    => VGA_R,
+			VGA_G	    => VGA_G,
+			VGA_B	    => VGA_B,
+			HS			=> HS,
+			VS			=> VS,
+
 			IOPB_READ 			=> IOPB_READ,
 			IOPB_DOUT 			=> IOPB_DOUT,
 			IOPB_TRIS 			=> IOPB_TRIS,
@@ -349,11 +372,7 @@ begin
 			IOPC_TRIS 			=> IOPC_TRIS,
 
 			UART_RX				=> UART_RX,
-			UART_TX				=> UART_TX,
-			
-		    seg => seg,
-	        an => an,
-	        dp => dp);
+			UART_TX				=> UART_TX);
 
 	rom0_adapter: obi_2_rom
 	port map (
