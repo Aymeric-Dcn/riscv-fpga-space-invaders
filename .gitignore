@@ -5,3 +5,5 @@
 .Xil
 ICOBS_light_PROJECT_DIR
 *.str
+sim/out/
+__pycache__/
