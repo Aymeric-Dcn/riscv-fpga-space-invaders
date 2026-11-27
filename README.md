@@ -6,6 +6,11 @@ draws 16 sprites at 640×480 in real time. Built on ICOBS light, the teaching mi
 during my embedded systems course at Polytech Montpellier.
 
 <p align="center">
+  <img src="docs/img/basys3_space_invaders.jpg" width="60%" alt="The game running on a Basys 3, displayed on a VGA monitor">
+</p>
+<p align="center"><sub>Running on the Basys 3 in the lab at Polytech Montpellier.</sub></p>
+
+<p align="center">
   <img src="docs/img/screen_title.png" width="32%" alt="Title screen">
   <img src="docs/img/screen_gameplay.png" width="32%" alt="Gameplay">
   <img src="docs/img/screen_game_over.png" width="32%" alt="Game over screen">
