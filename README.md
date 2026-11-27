@@ -1,5 +1,7 @@
 # Space Invaders on a RISC-V microcontroller in an FPGA
 
+[![CI](https://github.com/Aymeric-Dcn/riscv-fpga-space-invaders/actions/workflows/ci.yml/badge.svg)](https://github.com/Aymeric-Dcn/riscv-fpga-space-invaders/actions/workflows/ci.yml)
+
 A complete Space Invaders game running on a **Basys 3 FPGA board** (Xilinx Artix-7): a 32-bit
 **RISC-V** core (Ibex, RV32IMC, 50 MHz) runs the game in C, and a **VGA peripheral I designed in VHDL**
 draws 16 sprites at 640×480 in real time. Built on ICOBS light, the teaching microcontroller of LIRMM,
@@ -15,8 +17,8 @@ during my embedded systems course at Polytech Montpellier.
   <img src="docs/img/screen_gameplay.png" width="32%" alt="Gameplay">
   <img src="docs/img/screen_game_over.png" width="32%" alt="Game over screen">
 </p>
-<p align="center"><sub>Frames rendered from the sprite ROMs with the hardware's scales, transparency rules and
-start positions (<code>tools/coe_tools.py scenes</code>), not photos of the monitor.</sub></p>
+<p align="center"><sub>Frames recorded from the VGA outputs of the VHDL peripheral simulated with GHDL, after the
+same register writes as the C program (see <a href="#verification">Verification</a>).</sub></p>
 
 ## How it works
 
@@ -87,6 +89,40 @@ VGA.ALIEN1_ENABLE &= ~(1u << i);        // alien i was hit: stop drawing it
 - **Timing**: the RGB output is registered on the 25 MHz pixel clock, which removed the negative slack
   that appeared once all the sprite engines were in place.
 
+## Verification
+
+Every push runs the VHDL testbenches with [GHDL](https://github.com/ghdl/ghdl) and builds the game with a
+RISC-V GCC on GitHub Actions. Vivado itself cannot run there (installer size and licence), so the
+bitstream is still built by hand; everything else is checked automatically.
+
+| Testbench | What it checks |
+|---|---|
+| all 35 VHDL files | analysed by GHDL (syntax, types, libraries) |
+| `tb_vga_640_x_480` | a full frame: 800 pixels per line, 521 lines, hsync low for 96 pixels, vsync low for 2 lines, exactly 640 × 480 visible pixels |
+| `tb_vga_basic_rom` | one sprite engine, for all 416,800 pixel positions: `spriteon` high exactly on the sprite, ROM address correct with the ×2 scaling |
+| `tb_hex7seg` | the 16 segment patterns of the 7-segment decoder |
+| `tb_ahblite_vga` | the **whole VGA peripheral**: registers written over AHB-Lite like `main.c` does, one frame recorded from the `VGA_R/G/B` outputs, for the title, gameplay and game over scenes |
+
+The Xilinx ROM and clock IPs are replaced in simulation by small models that read the same `.coe` sprite
+files (`sim/models/`). The three simulated frames are then compared with frames composed independently in
+Python from the ROM data (`tools/coe_tools.py check`): they match **pixel for pixel**, and the photo of the
+board above shows the same picture.
+
+<p align="center">
+  <img src="docs/img/wave_vga_line.png" width="90%" alt="One VGA line in simulation: hsync, vidon and the horizontal counter">
+</p>
+<p align="center">
+  <img src="docs/img/wave_sprite_line.png" width="90%" alt="A sprite engine crossing an alien: spriteon and the ROM address">
+</p>
+
+Run it locally with GHDL 5 (`sim/run.sh --quick` skips the three full frames, about 90 s each):
+
+```bash
+sim/run.sh
+python tools/coe_tools.py check sim/out      # needs pillow
+python tools/plot_waves.py sim/out docs/img  # needs matplotlib
+```
+
 ## The game
 
 | Control | Action |
@@ -114,6 +150,9 @@ vivado -mode batch -source generate_ICOBS_light_PROJECT.tcl
 cd sw && make          # output/demo-icobs-light.hex
 ```
 
+With a recent GCC (12 or later), add `GFLAGS="-march=rv32imc_zicsr -mabi=ilp32"`; the CI shows a complete
+command with the xPack `riscv-none-elf` toolchain.
+
 3. Program the board with the bitstream; it contains the bootloader.
 4. Send `sw/output/demo-icobs-light.hex` over the USB-UART with the ICOBS code loader.
    The game starts on the title screen.
@@ -136,10 +175,13 @@ ICOBS_light/
   IP/                             block ROMs and VGA pixel clock
   FPGA/Basys3-Master.xdc          pin constraints
   RTL/IBEX, RTL/OBI, RTL/MCU …     ICOBS light platform (LIRMM) and Ibex core (lowRISC)
+sim/tb/                           VHDL testbenches
+sim/models/                       simulation models of the Xilinx ROM and clock IPs
 sw/src/main.c                     the game
 sw/lib/arch/arch_vga.h            VGA register map
-tools/coe_tools.py                .coe sprites → PNG, rendered frames
-docs/img/                         rendered frames and sprites
+tools/coe_tools.py                .coe sprites → PNG, reference frames, frame check
+tools/plot_waves.py               waveform images from the simulation
+docs/img/                         photo, simulated frames, waveforms, sprites
 ```
 
 ## Development log
