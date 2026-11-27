@@ -848,6 +848,31 @@ set_property -name "used_in_simulation" -value "1" -objects $file_obj
 set_property -name "used_in_synthesis" -value "1" -objects $file_obj
 
 
+# ----------------------------------------------------------------
+# Space Invaders additions (Aymeric Duchene)
+# 7-segment and VGA peripherals, sprite ROMs and the VGA pixel clock.
+# ----------------------------------------------------------------
+set obj [get_filesets sources_1]
+set game_files [list \
+ [file normalize "${origin_dir}/ICOBS_light/RTL/7SEG/clkdiv.vhd"] \
+ [file normalize "${origin_dir}/ICOBS_light/RTL/7SEG/compteur.vhd"] \
+ [file normalize "${origin_dir}/ICOBS_light/RTL/7SEG/gestion_an.vhd"] \
+ [file normalize "${origin_dir}/ICOBS_light/RTL/7SEG/hex7seg.vhd"] \
+ [file normalize "${origin_dir}/ICOBS_light/RTL/7SEG/mux4x4.vhd"] \
+ [file normalize "${origin_dir}/ICOBS_light/RTL/7SEG/seg_top.vhd"] \
+ [file normalize "${origin_dir}/ICOBS_light/RTL/AHBLITE/ahblite_my_periph.vhd"] \
+ [file normalize "${origin_dir}/ICOBS_light/RTL/AHBLITE/ahblite_vga.vhd"] \
+ [file normalize "${origin_dir}/ICOBS_light/RTL/VGA_640_x_480.vhd"] \
+ [file normalize "${origin_dir}/ICOBS_light/RTL/VGA_Basic_ROM.vhd"] \
+]
+add_files -norecurse -fileset $obj $game_files
+
+set game_ips [list VGA_Clock prom_alien prom_octopus prom_sprite2 prom_sprite_lazer \
+                   prom_alien_lazer prom_title prom_game_over prom_win]
+foreach ip $game_ips {
+  import_files -fileset sources_1 [file normalize "${origin_dir}/ICOBS_light/IP/$ip/$ip.xci"]
+}
+
 # Create 'constrs_1' fileset (if not found)
 if {[string equal [get_filesets -quiet constrs_1] ""]} {
   create_fileset -constrset constrs_1
